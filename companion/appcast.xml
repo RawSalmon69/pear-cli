@@ -605,5 +605,13 @@
     <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
     <enclosure url="https://github.com/RawSalmon69/pear-cli/releases/download/companion-v2.30.5/Pear-2.30.5.zip" length="3736564" type="application/octet-stream" sparkle:edSignature="QtBmlM3/zeXEEc8Ty9C+O4H1M2njm62Jcufc9TwSszuDZ0geX+8/A8jVyQs7QhJ9Tr+qscO72I5YlfZRidMkDA==" />
   </item>
+  <item>
+    <title>Version 2.30.6</title>
+    <pubDate>Mon, 07 Dec 2026 04:31:03 +0000</pubDate>
+    <sparkle:version>78</sparkle:version>
+    <sparkle:shortVersionString>2.30.6</sparkle:shortVersionString>
+    <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+    <enclosure url="https://github.com/RawSalmon69/pear-cli/releases/download/companion-v2.30.6/Pear-2.30.6.zip" length="3734734" type="application/octet-stream" sparkle:edSignature="veRGyTpyqAxnoz61FphWRPPa+1yvCGVgxnreDmoLFSfus+YWimtrvlWZGFh/zLaNXFCTdUFyl0zF6YfF6hD5AA==" />
+  </item>
 </channel>
 </rss>
