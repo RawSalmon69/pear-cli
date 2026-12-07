@@ -1,5 +1,6 @@
 import XCTest
 import AppKit
+import ImageIO
 @testable import PearCompanion
 
 /// The capture pasteboard write. Every assertion runs against a PRIVATE named
@@ -67,6 +68,11 @@ final class ScreenshotPasteboardTests: XCTestCase {
         let tiff = try XCTUnwrap(pb.data(forType: .tiff), "a TIFF-only editor must still get bytes")
         XCTAssertGreaterThan(tiff.count, 0)
         XCTAssertNotNil(NSImage(data: tiff), "the promised bytes must be a decodable image")
+        // Uncompressed TIFF turned a Retina full-screen paste into ~30 MB.
+        let source = try XCTUnwrap(CGImageSourceCreateWithData(tiff as CFData, nil))
+        let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let tiffTags = props?[kCGImagePropertyTIFFDictionary] as? [CFString: Any]
+        XCTAssertEqual(tiffTags?[kCGImagePropertyTIFFCompression] as? Int, 5, "5 = LZW")
         XCTAssertEqual(promise.fulfillments, 1)
     }
 }

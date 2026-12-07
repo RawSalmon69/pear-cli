@@ -531,7 +531,10 @@ final class ScreenshotService {
 
         func pasteboard(_ pasteboard: NSPasteboard?, item: NSPasteboardItem,
                         provideDataForType type: NSPasteboard.PasteboardType) {
-            guard type == .tiff, let tiff = NSImage(data: pngData)?.tiffRepresentation else { return }
+            // LZW: an uncompressed TIFF of a Retina full-screen shot is ~28 MB, so
+            // apps that paste TIFF made a 30 MB image; LZW is lossless and ~PNG-sized.
+            guard type == .tiff,
+                  let tiff = NSImage(data: pngData)?.tiffRepresentation(using: .lzw, factor: 0) else { return }
             fulfillments += 1
             item.setData(tiff, forType: .tiff)
         }
