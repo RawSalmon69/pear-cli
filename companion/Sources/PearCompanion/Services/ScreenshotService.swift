@@ -514,49 +514,18 @@ final class ScreenshotService {
         }
     }
 
-    /// Supplies the TIFF representation only if a paste target actually asks for
-    /// it. Holds the compressed PNG (already in memory) and decodes + re-encodes
-    /// on demand, so the common capture pays nothing for a representation almost
-    /// nobody requests now that `.png` is on the pasteboard too.
-    final class TIFFPromise: NSObject, NSPasteboardItemDataProvider {
-        private let pngData: Data
-        /// How many times a paste target actually asked for the TIFF. The point of
-        /// the promise is that this stays 0 for a capture nobody pastes as TIFF.
-        private(set) var fulfillments = 0
-
-        init(pngData: Data) {
-            self.pngData = pngData
-            super.init()
-        }
-
-        func pasteboard(_ pasteboard: NSPasteboard?, item: NSPasteboardItem,
-                        provideDataForType type: NSPasteboard.PasteboardType) {
-            // LZW: an uncompressed TIFF of a Retina full-screen shot is ~28 MB, so
-            // apps that paste TIFF made a 30 MB image; LZW is lossless and ~PNG-sized.
-            guard type == .tiff,
-                  let tiff = NSImage(data: pngData)?.tiffRepresentation(using: .lzw, factor: 0) else { return }
-            fulfillments += 1
-            item.setData(tiff, forType: .tiff)
-        }
-    }
-
-    /// The one pasteboard item a capture writes: the saved file's URL, the PNG
-    /// bytes, and a promise for TIFF. Factored out so the representation set is
-    /// testable against a private named pasteboard — never `.general`, which is
-    /// the user's real clipboard (and feeds clipboard history).
-    static func pasteboardItem(pngData: Data, fileURL: URL) -> (NSPasteboardItem, TIFFPromise) {
+    /// The one pasteboard item a capture writes: the saved file's URL and the PNG
+    /// bytes. No TIFF: Universal Clipboard ships every type to the other device,
+    /// and a Retina full-screen TIFF made each cross-device paste ~30 MB.
+    /// Factored out so the representation set is testable against a private
+    /// named pasteboard — never `.general`, which is the user's real clipboard
+    /// (and feeds clipboard history).
+    static func pasteboardItem(pngData: Data, fileURL: URL) -> NSPasteboardItem {
         let item = NSPasteboardItem()
         item.setString(fileURL.absoluteString, forType: .fileURL)
-        let promise = TIFFPromise(pngData: pngData)
-        item.setDataProvider(promise, forTypes: [.tiff])
         item.setData(pngData, forType: .png)
-        return (item, promise)
+        return item
     }
-
-    /// Keeps the most recent promise alive for as long as its data might be
-    /// requested — the pasteboard item is the owner, but a stale promise costs one
-    /// `Data` reference and this removes any doubt about fulfilling a late paste.
-    private var pasteboardPromise: TIFFPromise?
 
     /// Clipboard write for a card, reading the file at click time. False when
     /// the file is gone — the caller then skips its "copied" feedback.
@@ -573,15 +542,8 @@ final class ScreenshotService {
         // Write the saved file's URL first so targets that take a FILE paste
         // (terminals, Finder, this very chat) accept it — matching how a
         // CleanShot paste lands as a path. Bitmap-only left those unable to
-        // paste at all; the bitmap types below still serve image editors that
-        // want an inline Cmd+V image. One item, three representations.
-        // TIFF is PROMISED, not encoded now: building it meant a full PNG decode
-        // plus an uncompressed re-encode (~81 MB for a 6K shot) on the main actor
-        // between the shutter and the preview card, on every single capture. The
-        // type is still advertised, so an editor that only takes TIFF still gets
-        // it — AppKit calls back for the bytes at paste time.
-        let (item, promise) = Self.pasteboardItem(pngData: pngData, fileURL: fileURL)
-        pasteboardPromise = promise
-        pasteboard.writeObjects([item])
+        // paste at all; the PNG below still serves image editors that
+        // want an inline Cmd+V image. One item, two representations.
+        pasteboard.writeObjects([Self.pasteboardItem(pngData: pngData, fileURL: fileURL)])
     }
 }
